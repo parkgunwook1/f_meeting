@@ -11,13 +11,14 @@
   gap: 4px;
   min-height: 64px;
   padding: 14px 16px;
-  border: 1px solid #e6dfd2;
+  border: 2px solid #8a5a32;
   border-radius: 16px;
-  background: #fff;
-  color: inherit;
+  background: #fff6e4;
+  color: #3a2414;
   text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-.room-list a:hover { border-color: #1f6b4a; }
+.room-list a:hover { border-color: #3a2415; }
 
-.room-list span { color: #57534e; font-size: 14px; }
+.room-list span { color: #6b4a2b; font-size: 14px; }

@@ -1,4 +1,4 @@
-import { memberColors, renderCalendar } from "./calendar.js";
+import { memberColors, renderCalendar } from "./calendar.js?v=wood";
 import { ensureUser } from "./auth.js";
 import {
   confirmDate,

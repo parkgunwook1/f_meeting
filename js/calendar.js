@@ -83,17 +83,18 @@ function dayButton(date, state, handlers) {
   const dots = document.createElement("span");
   dots.className = "dots";
   const people = summary && state.inRange(date) ? summary.available : [];
-  people.slice(0, 6).forEach((person) => {
-    const dot = document.createElement("i");
-    dot.className = "dot";
-    dot.style.background = state.colors.get(person.uid) || "#94a3b8";
-    dot.title = person.nickname;
-    dots.append(dot);
+  people.slice(0, 4).forEach((person) => {
+    const tag = document.createElement("i");
+    tag.className = "who-tag";
+    tag.style.background = state.colors.get(person.uid) || "#8a5a32";
+    tag.textContent = person.nickname.slice(0, 1);
+    tag.title = person.nickname;
+    dots.append(tag);
   });
-  if (people.length > 6) {
+  if (people.length > 4) {
     const more = document.createElement("span");
-    more.className = "dot-more";
-    more.textContent = `+${people.length - 6}`;
+    more.className = "who-more";
+    more.textContent = `+${people.length - 4}`;
     dots.append(more);
   }
   button.append(number, count, dots);
