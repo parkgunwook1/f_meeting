@@ -1,6 +1,15 @@
 import { heatLevel, monthMatrix } from "./utils.js";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const PALETTE = ["#e11d48", "#2563eb", "#059669", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5", "#0f766e", "#b45309"];
+
+export function memberColors(members) {
+  const colors = new Map();
+  [...members].sort((a, b) => a.uid.localeCompare(b.uid)).forEach((member, index) => {
+    colors.set(member.uid, PALETTE[index % PALETTE.length]);
+  });
+  return colors;
+}
 
 export function renderCalendar(container, state, handlers) {
   container.replaceChildren();
@@ -70,8 +79,24 @@ function dayButton(date, state, handlers) {
   number.textContent = String(Number(date.slice(8)));
   const count = document.createElement("span");
   count.className = "day-count";
-  count.textContent = summary && state.inRange(date) ? String(summary.count) : "";
-  button.append(number, count);
+  count.textContent = summary && state.inRange(date) && summary.count > 0 ? `${summary.count}명` : "";
+  const dots = document.createElement("span");
+  dots.className = "dots";
+  const people = summary && state.inRange(date) ? summary.available : [];
+  people.slice(0, 6).forEach((person) => {
+    const dot = document.createElement("i");
+    dot.className = "dot";
+    dot.style.background = state.colors.get(person.uid) || "#94a3b8";
+    dot.title = person.nickname;
+    dots.append(dot);
+  });
+  if (people.length > 6) {
+    const more = document.createElement("span");
+    more.className = "dot-more";
+    more.textContent = `+${people.length - 6}`;
+    dots.append(more);
+  }
+  button.append(number, count, dots);
   if (state.selected.has(date)) {
     const mark = document.createElement("span");
     mark.className = "mark";

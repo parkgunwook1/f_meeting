@@ -130,6 +130,11 @@ export function recommendationMessage(members, ranked) {
   return "겹치는 날짜가 없습니다.";
 }
 
+export function canConfirmDate(count, total) {
+  if (!total || count <= 0) return false;
+  return count === total || count * 2 > total;
+}
+
 export function heatLevel({ count, total, confirmed }) {
   if (confirmed) return "confirmed";
   if (!total || count <= 0) return "none";

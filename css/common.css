@@ -1,84 +1,93 @@
 :root {
-  color: #142033;
-  background: #ffffff;
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  line-height: 1.45;
+  color: #1c1917;
+  background: #f3efe6;
+  font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  line-height: 1.5;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #ffffff;
+  background:
+    radial-gradient(circle at top left, rgba(31, 107, 74, 0.12), transparent 28rem),
+    #f3efe6;
 }
 
 .wrap {
-  width: min(720px, calc(100% - 32px));
+  width: min(760px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 28px 0 64px;
+  padding: 32px 0 72px;
 }
 
 .hero h1, h2, h3 {
   margin: 0 0 8px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
 }
 
+.hero h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.2; }
+
 .logo {
-  margin: 0 0 8px;
-  color: #2563eb;
-  font-weight: 800;
+  margin: 0 0 10px;
+  color: #1f6b4a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
 }
 
 .lead, .hint, .muted, .status {
-  color: #526277;
+  color: #57534e;
 }
 
 .card {
   margin-top: 16px;
-  padding: 18px;
-  border: 1px solid #e6edf5;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(20, 32, 51, 0.04);
+  padding: 20px;
+  border: 1px solid #e6dfd2;
+  border-radius: 22px;
+  background: #fffdf9;
+  box-shadow: 0 14px 40px rgba(68, 48, 20, 0.06);
 }
+
+h2 { font-size: 20px; }
 
 label {
   display: block;
-  margin: 12px 0;
+  margin: 14px 0;
   font-size: 14px;
   font-weight: 700;
 }
 
 input, select, button {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   margin-top: 6px;
-  border-radius: 12px;
+  border-radius: 14px;
   font: inherit;
 }
 
 input, select {
-  padding: 0 12px;
-  border: 1px solid #d5deea;
+  padding: 0 14px;
+  border: 1px solid #ddd4c4;
   background: #fff;
 }
 
 button {
   border: 0;
-  background: #2563eb;
+  background: #1f6b4a;
   color: #fff;
   font-weight: 700;
   cursor: pointer;
 }
 
 button:disabled {
-  background: #c5d0de;
+  background: #d6d3d1;
+  color: #78716c;
   cursor: default;
 }
 
 button.ghost {
-  background: #eef3f8;
-  color: #142033;
+  background: #f4efe6;
+  color: #1c1917;
 }
 
 .split, .row {
@@ -91,10 +100,10 @@ button.ghost {
 
 .banner {
   margin: 0 0 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #e8f1ff;
-  color: #1d4ed8;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e7f5ee;
+  color: #14573a;
   font-weight: 700;
 }
 
@@ -102,11 +111,12 @@ button.ghost {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #2563eb;
+  color: #1f6b4a;
   font-weight: 700;
   text-decoration: none;
 }
 
 @media (max-width: 640px) {
-  .wrap { width: min(100% - 24px, 720px); }
+  .wrap { width: min(100% - 20px, 760px); padding-top: 20px; }
+  .split, .row { grid-template-columns: 1fr; }
 }

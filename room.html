@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>모임</title>
+  <title>건욱이의 스케줄 관리표</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/common.css">
   <link rel="stylesheet" href="./css/room.css">
   <link rel="stylesheet" href="./css/calendar.css">
@@ -11,13 +14,13 @@
 <body>
   <main class="wrap">
     <p id="mode-banner" class="banner" hidden></p>
-    <a class="back" href="./index.html">메인으로</a>
+    <a class="back" href="./index.html">스케줄 관리표</a>
     <p id="status" class="status" role="status"></p>
 
     <section id="join-gate" class="card" hidden>
       <h1 id="gate-title"></h1>
       <p id="gate-meta"></p>
-      <p class="hint">회원가입은 없습니다. 이 브라우저에 참여 정보가 남고, 다른 브라우저나 카카오톡 인앱에서는 새 참여자가 될 수 있습니다.</p>
+      <p class="hint">닉네임을 적으면 이 브라우저에 참여 정보가 남습니다.</p>
       <form id="join-form">
         <label>닉네임
           <input id="join-nickname" maxlength="12" required placeholder="민수">
@@ -46,11 +49,13 @@
 
       <section class="card">
         <h2>참여자</h2>
+        <p class="hint">색은 사람마다 다릅니다. 달력의 점은 그 사람이 저장한 날입니다.</p>
         <ul id="members" class="people"></ul>
       </section>
 
       <section class="card">
         <h2>일정</h2>
+        <p class="hint">날짜를 눌러 고른 뒤 저장하세요. 체크는 내가 고른 날이고, 색 점은 저장된 사람입니다.</p>
         <div id="calendar"></div>
         <p id="dirty" class="hint" hidden>저장되지 않은 변경이 있습니다.</p>
         <button id="save" type="button">내 일정 저장</button>
@@ -86,6 +91,7 @@
         <label>확정 날짜
           <select id="confirm-date"></select>
         </label>
+        <p class="hint">전원 또는 과반보다 많은 사람이 고른 날짜만 나옵니다.</p>
         <button id="confirm-save" type="button">확정 날짜 저장</button>
         <div class="row">
           <button id="close-room" type="button" class="ghost">모임 종료</button>

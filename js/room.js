@@ -1,4 +1,4 @@
-import { renderCalendar } from "./calendar.js";
+import { memberColors, renderCalendar } from "./calendar.js";
 import { ensureUser } from "./auth.js";
 import {
   confirmDate,
@@ -16,6 +16,7 @@ import {
   updateRoom,
 } from "./store.js";
 import {
+  canConfirmDate,
   cleanDates,
   datesKey,
   eachDate,
@@ -153,7 +154,7 @@ function showGate() {
 
 function render() {
   if (!room) return;
-  document.title = room.name;
+  document.title = `${room.name} · 건욱이의 스케줄 관리표`;
   document.querySelector("#room-name").textContent = room.name;
   const stateLabel = room.status === "closed" ? "종료" : "조율 중";
   document.querySelector("#room-meta").textContent = `${stateLabel} · ${room.startDate} ~ ${room.endDate} · ${room.memberCount}/30명`;
@@ -174,16 +175,26 @@ function render() {
 
 function renderPeople() {
   const list = document.querySelector("#members");
+  const colors = memberColors(members);
   list.replaceChildren();
   const sorted = [...members].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
   sorted.forEach((member) => {
     const item = document.createElement("li");
     const name = document.createElement("span");
-    name.textContent = `${member.nickname}${member.uid === room.ownerUid ? " · 방장" : ""} · ${member.submittedAt ? "제출" : "미제출"}`;
+    name.className = "who";
+    const swatch = document.createElement("i");
+    swatch.className = "swatch";
+    swatch.style.background = colors.get(member.uid);
+    const label = document.createElement("span");
+    const role = member.uid === room.ownerUid ? "방장" : "참여자";
+    const state = member.submittedAt ? "제출" : "미제출";
+    label.textContent = `${member.nickname} · ${role} · ${state}`;
+    name.append(swatch, label);
     item.append(name);
     if (room.ownerUid === uid && member.uid !== uid) {
       const button = document.createElement("button");
       button.type = "button";
+      button.className = "ghost";
       button.textContent = "내보내기";
       button.addEventListener("click", () => removeMember(member));
       item.append(button);
@@ -201,6 +212,7 @@ function renderCalendarView() {
     month: view.month,
     label: formatMonth(view.year, view.month),
     summaries,
+    colors: memberColors(members),
     total: members.length,
     confirmedDate: room.confirmedDate,
     selected,
@@ -264,7 +276,13 @@ function renderDetail() {
   detail.replaceChildren();
   const title = document.createElement("h3");
   title.textContent = formatKoreanDate(detailDate);
-  detail.append(title, nameBlock("가능", summary.available), nameBlock("불가능", summary.unavailable), nameBlock("미제출", summary.pending));
+  const colors = memberColors(members);
+  detail.append(
+    title,
+    nameBlock("가능", summary.available, colors),
+    nameBlock("불가능", summary.unavailable, colors),
+    nameBlock("미제출", summary.pending, colors),
+  );
 }
 
 function renderOwner() {
@@ -279,31 +297,59 @@ function renderOwner() {
   if (document.activeElement !== select) {
     const today = todayKST();
     const from = room.startDate > today ? room.startDate : today;
-    const dates = from <= room.endDate ? eachDate(from, room.endDate) : [];
+    const dates = (from <= room.endDate ? eachDate(from, room.endDate) : []).filter((date) => {
+      const summary = summarizeDate(date, members, room.startDate, room.endDate);
+      return canConfirmDate(summary.count, summary.total);
+    });
     select.replaceChildren();
     const clear = document.createElement("option");
     clear.value = "";
-    clear.textContent = "확정 취소";
+    clear.textContent = dates.length ? "확정 취소" : "아직 과반이 넘는 날짜가 없습니다";
     select.append(clear);
     dates.forEach((date) => {
+      const summary = summarizeDate(date, members, room.startDate, room.endDate);
       const option = document.createElement("option");
       option.value = date;
-      option.textContent = formatKoreanDate(date);
+      const ratio = summary.total ? Math.round((summary.count / summary.total) * 100) : 0;
+      const mark = summary.count === summary.total ? "전원" : "과반";
+      option.textContent = `${formatKoreanDate(date)} · ${summary.count}/${summary.total}명 · ${ratio}% · ${mark}`;
       select.append(option);
     });
-    select.value = dates.includes(room.confirmedDate) ? room.confirmedDate : "";
+    if (room.confirmedDate && !dates.includes(room.confirmedDate)) {
+      const current = document.createElement("option");
+      current.value = room.confirmedDate;
+      current.textContent = `${formatKoreanDate(room.confirmedDate)} · 현재 확정`;
+      select.append(current);
+    }
+    select.value = room.confirmedDate || "";
   }
   document.querySelector("#close-room").hidden = room.status === "closed";
   document.querySelector("#open-room").hidden = room.status !== "closed";
 }
 
-function nameBlock(title, people) {
+function nameBlock(title, people, colors) {
   const wrap = document.createElement("div");
+  wrap.className = "detail-block";
   const heading = document.createElement("strong");
   heading.textContent = `${title} ${people.length}명`;
-  const text = document.createElement("p");
-  text.textContent = people.length ? people.map((person) => person.nickname).join(", ") : "없음";
-  wrap.append(heading, text);
+  wrap.append(heading);
+  if (!people.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "없음";
+    wrap.append(empty);
+    return wrap;
+  }
+  const row = document.createElement("div");
+  row.className = "chips";
+  people.forEach((person) => {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    const swatch = document.createElement("i");
+    swatch.style.background = colors.get(person.uid) || "#94a3b8";
+    chip.append(swatch, document.createTextNode(person.nickname));
+    row.append(chip);
+  });
+  wrap.append(row);
   return wrap;
 }
 

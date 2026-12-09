@@ -4,6 +4,7 @@ import {
   addDays,
   diffDays,
   eachDate,
+  canConfirmDate,
   heatLevel,
   isNickname,
   isRealDate,
@@ -67,6 +68,15 @@ test("추천은 가능 인원 내림차순이고 동점이면 더 이른 날짜�
   assert.equal(ranked[0].count === ranked[0].total, false);
   assert.equal(recommendationMessage([{ submittedAt: null }], []), "아직 일정을 제출한 사람이 없습니다.");
   assert.equal(recommendationMessage(members, []), "겹치는 날짜가 없습니다.");
+});
+
+test("확정 후보는 전원이거나 과반보다 많은 날짜만 가능하다", () => {
+  assert.equal(canConfirmDate(2, 2), true);
+  assert.equal(canConfirmDate(3, 4), true);
+  assert.equal(canConfirmDate(2, 4), false);
+  assert.equal(canConfirmDate(1, 2), false);
+  assert.equal(canConfirmDate(2, 3), true);
+  assert.equal(canConfirmDate(0, 3), false);
 });
 
 test("미제출자가 없으면 전원 가능을 구분하고 0명은 회색이다", () => {
