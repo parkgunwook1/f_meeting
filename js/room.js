@@ -120,6 +120,11 @@ async function openMemberView() {
   stopMembers = subscribeMembers(roomId, (list) => {
     members = list;
     const mine = list.find((member) => member.uid === uid);
+    if (selectionReady && !mine) {
+      stopAll();
+      showGate();
+      return;
+    }
     const cleaned = cleanDates(mine?.availableDates || [], room.startDate, room.endDate, todayKST());
     const remoteKey = datesKey(cleaned);
     if (!selectionReady || datesKey(selected) === savedKey) {
@@ -128,7 +133,14 @@ async function openMemberView() {
       selectionReady = true;
     }
     render();
-  }, (error) => showStatus(errorMessage(error)));
+  }, (error) => {
+    if (error?.code === "permission-denied" || error?.code === "firestore/permission-denied") {
+      stopAll();
+      showGate();
+      return;
+    }
+    showStatus(errorMessage(error));
+  });
 }
 
 function showGate() {

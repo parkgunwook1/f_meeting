@@ -65,7 +65,7 @@ service cloud.firestore {
 
       function joinBump(roomId) {
         return resource.data.status == 'open'
-          && !exists(banPath(roomId, request.auth.uid))
+          && !existsAfter(banPath(roomId, request.auth.uid))
           && !exists(memberPath(roomId, request.auth.uid))
           && existsAfter(memberPath(roomId, request.auth.uid))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount'])
@@ -83,7 +83,6 @@ service cloud.firestore {
       allow list: if false;
 
       allow get: if signedIn()
-        && !exists(banPath(roomId, request.auth.uid))
         && (exists(memberPath(roomId, request.auth.uid)) || resource.data.status == 'open');
 
       allow create: if signedIn()
@@ -106,7 +105,7 @@ service cloud.firestore {
 
         allow create: if signedIn()
           && request.auth.uid == memberId
-          && !exists(banPath(roomId, request.auth.uid))
+          && !existsAfter(banPath(roomId, request.auth.uid))
           && request.resource.data.keys().hasOnly(['nickname', 'joinedAt', 'submittedAt', 'updatedAt', 'availableDates'])
           && isNickname(request.resource.data.nickname)
           && request.resource.data.joinedAt == request.time
@@ -144,14 +143,12 @@ service cloud.firestore {
         allow delete: if signedIn()
           && get(roomPath(roomId)).data.ownerUid == request.auth.uid
           && memberId != request.auth.uid
-          && existsAfter(banPath(roomId, memberId))
           && !existsAfter(lockPath(roomId, resource.data.nickname))
           && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
       }
 
       match /nicknameLocks/{nickname} {
         allow get: if signedIn()
-          && !exists(banPath(roomId, request.auth.uid))
           && (exists(memberPath(roomId, request.auth.uid))
             || get(roomPath(roomId)).data.status == 'open');
         allow list: if false;
@@ -165,21 +162,18 @@ service cloud.firestore {
           && get(roomPath(roomId)).data.ownerUid == request.auth.uid
           && resource.data.uid != request.auth.uid
           && !existsAfter(memberPath(roomId, resource.data.uid))
-          && existsAfter(banPath(roomId, resource.data.uid));
+          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
       }
 
       match /banned/{bannedId} {
-        allow read: if false;
-        allow create: if signedIn()
-          && get(roomPath(roomId)).data.ownerUid == request.auth.uid
-          && bannedId != request.auth.uid
-          && exists(memberPath(roomId, bannedId))
-          && !existsAfter(memberPath(roomId, bannedId))
-          && request.resource.data.keys().hasOnly(['nickname', 'bannedAt'])
-          && request.resource.data.bannedAt == request.time
-          && request.resource.data.nickname == get(memberPath(roomId, bannedId)).data.nickname
-          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
-        allow update, delete: if false;
+        allow get: if signedIn() && bannedId == request.auth.uid;
+        allow list: if false;
+        allow create, update: if false;
+        allow delete: if signedIn()
+          && bannedId == request.auth.uid
+          && get(roomPath(roomId)).data.status == 'open'
+          && existsAfter(memberPath(roomId, request.auth.uid))
+          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount + 1;
       }
     }
 

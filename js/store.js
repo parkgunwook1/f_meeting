@@ -69,7 +69,7 @@ export async function fetchRoom(roomId) {
   const user = await ensureUser();
   if (isDemo()) {
     const room = loadDemo().rooms[roomId];
-    if (!room || room.banned[user.uid]) throw new Error("모임을 열 수 없습니다. 링크가 잘못되었거나 참여가 제한되어 있습니다.");
+    if (!room) throw new Error("모임을 찾을 수 없습니다.");
     if (room.status !== "open" && !room.members[user.uid]) {
       throw new Error("종료된 모임입니다.");
     }
@@ -99,11 +99,12 @@ export async function joinRoom(roomId, nickname) {
   if (isDemo()) {
     const db = loadDemo();
     const room = db.rooms[roomId];
-    if (!room || room.banned[user.uid]) throw new Error("모임을 열 수 없습니다. 링크가 잘못되었거나 참여가 제한되어 있습니다.");
+    if (!room) throw new Error("모임을 찾을 수 없습니다.");
     if (room.status !== "open") throw new Error("종료된 모임입니다.");
     if (room.members[user.uid]) return;
     if (room.memberCount >= 30) throw new Error("모임 인원이 가득 찼습니다.");
     if (room.locks[nick]) throw new Error("이미 사용 중인 닉네임입니다.");
+    if (room.banned) delete room.banned[user.uid];
     room.memberCount += 1;
     room.members[user.uid] = blankMember(nick);
     room.locks[nick] = user.uid;
@@ -126,6 +127,9 @@ export async function joinRoom(roomId, nickname) {
     const lockRef = fx.doc(fx.db, "rooms", roomId, "nicknameLocks", nick);
     const lockSnap = await tx.get(lockRef);
     if (lockSnap.exists()) throw new Error("이미 사용 중인 닉네임입니다.");
+    const banRef = fx.doc(fx.db, "rooms", roomId, "banned", user.uid);
+    const banSnap = await tx.get(banRef);
+    if (banSnap.exists()) tx.delete(banRef);
     tx.update(roomRef, { memberCount: room.memberCount + 1 });
     tx.set(memberRef, blankMemberWrite(fx, nick));
     tx.set(lockRef, { uid: user.uid });
@@ -247,7 +251,7 @@ export async function kickMember(roomId, targetUid) {
     if (!member) throw new Error("내보낼 참여자가 없습니다.");
     delete room.members[targetUid];
     delete room.locks[member.nickname];
-    room.banned[targetUid] = { nickname: member.nickname, bannedAt: Date.now() };
+    if (room.banned) delete room.banned[targetUid];
     room.memberCount = Math.max(1, room.memberCount - 1);
     saveDemo(db);
     return;
@@ -264,11 +268,8 @@ export async function kickMember(roomId, targetUid) {
     if (!memberSnap.exists()) throw new Error("내보낼 참여자가 없습니다.");
     const nickname = memberSnap.data().nickname;
     const lockRef = fx.doc(fx.db, "rooms", roomId, "nicknameLocks", nickname);
-    const banRef = fx.doc(fx.db, "rooms", roomId, "banned", targetUid);
-    await tx.get(lockRef);
     tx.delete(memberRef);
     tx.delete(lockRef);
-    tx.set(banRef, { nickname, bannedAt: fx.serverTimestamp() });
     tx.update(roomRef, { memberCount: roomSnap.data().memberCount - 1 });
   });
 }
