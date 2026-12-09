@@ -42,7 +42,7 @@ export function eachDate(start, end) {
   const dates = [];
   if (!isRealDate(start) || !isRealDate(end) || start > end) return dates;
   let cursor = start;
-  while (cursor <= end && dates.length <= 62) {
+  while (cursor <= end && dates.length < 360) {
     dates.push(cursor);
     cursor = addDays(cursor, 1);
   }
@@ -61,7 +61,7 @@ export function validateRange(start, end, { today = todayKST(), allowPastStart =
   if (!isRealDate(start) || !isRealDate(end)) return "날짜 형식이 올바르지 않습니다.";
   if (start > end) return "종료일은 시작일보다 빠를 수 없습니다.";
   const span = diffDays(start, end) + 1;
-  if (span < 1 || span > 62) return "조율 기간은 1일에서 62일까지입니다.";
+  if (span < 1 || span > 360) return "조율 기간은 1일에서 360일까지입니다.";
   if (!allowPastStart && start < today) return "시작일은 오늘 이후만 선택할 수 있습니다.";
   if (end < today) return "종료일은 오늘 이후여야 합니다.";
   return "";

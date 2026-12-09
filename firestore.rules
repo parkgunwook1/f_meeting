@@ -133,7 +133,7 @@ service cloud.firestore {
           && request.resource.data.nickname == resource.data.nickname
           && request.resource.data.joinedAt == resource.data.joinedAt
           && request.resource.data.availableDates is list
-          && request.resource.data.availableDates.size() <= 62
+          && request.resource.data.availableDates.size() <= 360
           && request.resource.data.updatedAt == request.time
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['availableDates', 'submittedAt', 'updatedAt'])
           && (

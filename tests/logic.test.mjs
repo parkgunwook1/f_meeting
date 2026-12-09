@@ -37,10 +37,13 @@ test("2026년 12월 1일은 화요일이라 앞에 빈칸이 둘이다", () => {
   assert.equal(cells[2], "2026-12-01");
 });
 
-test("조율 기간은 1일에서 62일까지다", () => {
+test("조율 기간은 1일에서 360일까지다", () => {
   assert.equal(validateRange("2026-12-09", "2026-12-09", { today: "2026-12-09" }), "");
-  assert.equal(diffDays("2026-12-09", addDays("2026-12-09", 61)) + 1, 62);
-  assert.match(validateRange("2026-12-09", addDays("2026-12-09", 62), { today: "2026-12-09" }), /62일/);
+  const maxEnd = addDays("2026-12-09", 359);
+  assert.equal(diffDays("2026-12-09", maxEnd) + 1, 360);
+  assert.equal(validateRange("2026-12-09", maxEnd, { today: "2026-12-09" }), "");
+  assert.equal(eachDate("2026-12-09", maxEnd).length, 360);
+  assert.match(validateRange("2026-12-09", addDays("2026-12-09", 360), { today: "2026-12-09" }), /360일/);
   assert.equal(eachDate("2026-12-01", "2026-12-03").join(","), "2026-12-01,2026-12-02,2026-12-03");
 });
 
