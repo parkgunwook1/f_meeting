@@ -274,6 +274,86 @@ export async function kickMember(roomId, targetUid) {
   });
 }
 
+export async function leaveRoom(roomId) {
+  const user = await ensureUser();
+  if (isDemo()) {
+    const db = loadDemo();
+    const room = db.rooms[roomId];
+    const member = room?.members[user.uid];
+    if (room?.ownerUid === user.uid) throw new Error("내가 만든 모임은 삭제만 할 수 있습니다.");
+    if (room && member) {
+      delete room.members[user.uid];
+      delete room.locks[member.nickname];
+      room.memberCount = Math.max(1, room.memberCount - 1);
+    }
+    if (db.indexes[user.uid]) delete db.indexes[user.uid][roomId];
+    saveDemo(db);
+    return;
+  }
+  const fx = await firebaseServices();
+  const roomRef = fx.doc(fx.db, "rooms", roomId);
+  const memberRef = fx.doc(fx.db, "rooms", roomId, "members", user.uid);
+  const indexRef = fx.doc(fx.db, "users", user.uid, "rooms", roomId);
+  await fx.runTransaction(fx.db, async (tx) => {
+    const roomSnap = await tx.get(roomRef);
+    const memberSnap = await tx.get(memberRef);
+    const indexSnap = await tx.get(indexRef);
+    if (!roomSnap.exists() || !memberSnap.exists()) {
+      if (indexSnap.exists()) tx.delete(indexRef);
+      return;
+    }
+    if (roomSnap.data().ownerUid === user.uid) throw new Error("내가 만든 모임은 삭제만 할 수 있습니다.");
+    const lockRef = fx.doc(fx.db, "rooms", roomId, "nicknameLocks", memberSnap.data().nickname);
+    const lockSnap = await tx.get(lockRef);
+    tx.delete(memberRef);
+    if (lockSnap.exists()) tx.delete(lockRef);
+    tx.update(roomRef, { memberCount: roomSnap.data().memberCount - 1 });
+    if (indexSnap.exists()) tx.delete(indexRef);
+  });
+}
+
+export async function deleteOwnedRoom(roomId) {
+  const user = await ensureUser();
+  if (isDemo()) {
+    const db = loadDemo();
+    const room = db.rooms[roomId];
+    if (!room || room.ownerUid !== user.uid) throw new Error("내가 만든 모임만 삭제할 수 있습니다.");
+    delete db.rooms[roomId];
+    Object.values(db.indexes).forEach((list) => {
+      if (list) delete list[roomId];
+    });
+    saveDemo(db);
+    return;
+  }
+  const fx = await firebaseServices();
+  const roomRef = fx.doc(fx.db, "rooms", roomId);
+  const membersSnap = await fx.getDocs(fx.collection(fx.db, "rooms", roomId, "members"));
+  const indexRef = fx.doc(fx.db, "users", user.uid, "rooms", roomId);
+  await fx.runTransaction(fx.db, async (tx) => {
+    const roomSnap = await tx.get(roomRef);
+    const indexSnap = await tx.get(indexRef);
+    if (!roomSnap.exists()) {
+      if (indexSnap.exists()) tx.delete(indexRef);
+      return;
+    }
+    if (roomSnap.data().ownerUid !== user.uid) throw new Error("내가 만든 모임만 삭제할 수 있습니다.");
+    const removals = [];
+    for (const item of membersSnap.docs) {
+      const memberSnap = await tx.get(item.ref);
+      if (!memberSnap.exists()) continue;
+      const lockRef = fx.doc(fx.db, "rooms", roomId, "nicknameLocks", memberSnap.data().nickname);
+      const lockSnap = await tx.get(lockRef);
+      removals.push({ memberRef: item.ref, lockRef, lockExists: lockSnap.exists() });
+    }
+    removals.forEach((item) => {
+      tx.delete(item.memberRef);
+      if (item.lockExists) tx.delete(item.lockRef);
+    });
+    tx.delete(roomRef);
+    if (indexSnap.exists()) tx.delete(indexRef);
+  });
+}
+
 export async function syncIndex(room) {
   const user = await ensureUser();
   if (isDemo()) {

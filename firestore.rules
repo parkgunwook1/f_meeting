@@ -96,7 +96,20 @@ service cloud.firestore {
         && existsAfter(lockPath(roomId, getAfter(memberPath(roomId, request.auth.uid)).data.nickname))
         && getAfter(lockPath(roomId, getAfter(memberPath(roomId, request.auth.uid)).data.nickname)).data.uid == request.auth.uid;
 
-      allow update: if signedIn() && (ownerEdit() || joinBump(roomId) || kickBump());
+      function leaveBump(roomId) {
+        return resource.data.ownerUid != request.auth.uid
+          && exists(memberPath(roomId, request.auth.uid))
+          && !existsAfter(memberPath(roomId, request.auth.uid))
+          && !existsAfter(lockPath(roomId, get(memberPath(roomId, request.auth.uid)).data.nickname))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount'])
+          && request.resource.data.memberCount == resource.data.memberCount - 1
+          && request.resource.data.memberCount >= 1;
+      }
+
+      allow update: if signedIn() && (ownerEdit() || joinBump(roomId) || kickBump() || leaveBump(roomId));
+      allow delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && !existsAfter(memberPath(roomId, request.auth.uid));
 
       match /members/{memberId} {
         allow get: if signedIn()
@@ -140,11 +153,17 @@ service cloud.firestore {
             || (resource.data.submittedAt != null && request.resource.data.submittedAt == resource.data.submittedAt)
           );
 
-        allow delete: if signedIn()
-          && get(roomPath(roomId)).data.ownerUid == request.auth.uid
-          && memberId != request.auth.uid
-          && !existsAfter(lockPath(roomId, resource.data.nickname))
-          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
+        allow delete: if signedIn() && (
+          (get(roomPath(roomId)).data.ownerUid == request.auth.uid && !existsAfter(roomPath(roomId)))
+          || (get(roomPath(roomId)).data.ownerUid == request.auth.uid
+            && memberId != request.auth.uid
+            && !existsAfter(lockPath(roomId, resource.data.nickname))
+            && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1)
+          || (request.auth.uid == memberId
+            && get(roomPath(roomId)).data.ownerUid != request.auth.uid
+            && !existsAfter(lockPath(roomId, resource.data.nickname))
+            && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1)
+        );
       }
 
       match /nicknameLocks/{nickname} {
@@ -158,11 +177,17 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && existsAfter(memberPath(roomId, request.auth.uid))
           && getAfter(memberPath(roomId, request.auth.uid)).data.nickname == nickname;
-        allow delete: if signedIn()
-          && get(roomPath(roomId)).data.ownerUid == request.auth.uid
-          && resource.data.uid != request.auth.uid
-          && !existsAfter(memberPath(roomId, resource.data.uid))
-          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
+        allow delete: if signedIn() && (
+          (get(roomPath(roomId)).data.ownerUid == request.auth.uid && !existsAfter(roomPath(roomId)))
+          || (get(roomPath(roomId)).data.ownerUid == request.auth.uid
+            && resource.data.uid != request.auth.uid
+            && !existsAfter(memberPath(roomId, resource.data.uid))
+            && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1)
+          || (resource.data.uid == request.auth.uid
+            && get(roomPath(roomId)).data.ownerUid != request.auth.uid
+            && !existsAfter(memberPath(roomId, request.auth.uid))
+            && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1)
+        );
       }
 
       match /banned/{bannedId} {

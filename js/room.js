@@ -1,4 +1,4 @@
-import { memberColors, renderCalendar } from "./calendar.js?v=wood";
+import { memberColors, renderCalendar } from "./calendar.js?v=fix";
 import { ensureUser } from "./auth.js";
 import {
   confirmDate,
@@ -30,7 +30,13 @@ import {
   todayKST,
 } from "./utils.js";
 
-const roomId = parseRoomId(new URLSearchParams(window.location.search).get("id") || "");
+let roomId = parseRoomId(new URLSearchParams(window.location.search).get("id") || "");
+if (!roomId) roomId = parseRoomId(sessionStorage.getItem("meetday-open") || "");
+if (roomId && !new URLSearchParams(window.location.search).get("id")) {
+  const next = new URL(window.location.href);
+  next.searchParams.set("id", roomId);
+  history.replaceState(null, "", next);
+}
 const statusNode = document.querySelector("#status");
 const gate = document.querySelector("#join-gate");
 const roomView = document.querySelector("#room");

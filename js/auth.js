@@ -55,6 +55,7 @@ async function loadServices() {
     doc: fsMod.doc,
     collection: fsMod.collection,
     getDoc: fsMod.getDoc,
+    getDocs: fsMod.getDocs,
     setDoc: fsMod.setDoc,
     updateDoc: fsMod.updateDoc,
     deleteDoc: fsMod.deleteDoc,

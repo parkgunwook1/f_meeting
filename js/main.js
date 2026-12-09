@@ -1,4 +1,4 @@
-import { isDemo, createRoom, subscribeMyRooms } from "./store.js";
+import { isDemo, createRoom, deleteOwnedRoom, leaveRoom, subscribeMyRooms } from "./store.js";
 import { addDays, errorMessage, todayKST, validateRange } from "./utils.js";
 
 const today = todayKST();
@@ -35,7 +35,8 @@ createForm.addEventListener("submit", async (event) => {
   button.disabled = true;
   try {
     const roomId = await createRoom(payload);
-    window.location.href = `./room.html?id=${roomId}`;
+    sessionStorage.setItem("meetday-open", roomId);
+    window.location.assign(new URL(`./room.html?id=${roomId}`, window.location.href).href);
   } catch (error) {
     createError.textContent = errorMessage(error);
     button.disabled = false;
@@ -47,6 +48,7 @@ const stop = subscribeMyRooms((rooms) => {
   roomEmpty.hidden = rooms.length > 0;
   rooms.forEach((room) => {
     const item = document.createElement("li");
+    item.className = "room-row";
     const link = document.createElement("a");
     link.href = `./room.html?id=${encodeURIComponent(room.id)}`;
     const title = document.createElement("strong");
@@ -54,16 +56,39 @@ const stop = subscribeMyRooms((rooms) => {
     const meta = document.createElement("span");
     const bits = [];
     if (room.startDate && room.endDate) bits.push(`${room.startDate} ~ ${room.endDate}`);
+    bits.push(room.owner ? "내가 만든 모임" : "참여한 모임");
     bits.push(room.confirmedDate ? `확정 ${room.confirmedDate}` : "조율 중");
     if (room.status === "closed") bits.push("종료");
     meta.textContent = bits.join(" · ");
     link.append(title, meta);
-    item.append(link);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "ghost";
+    remove.textContent = "지우기";
+    remove.addEventListener("click", () => removeListedRoom(room, remove));
+    item.append(link, remove);
     roomList.append(item);
   });
 }, (error) => {
   roomEmpty.hidden = false;
   roomEmpty.textContent = errorMessage(error);
 });
+
+async function removeListedRoom(room, button) {
+  const owned = Boolean(room.owner);
+  const question = owned
+    ? "내가 만든 모임을 삭제할까요? 초대 링크도 더 이상 열리지 않습니다."
+    : "이 모임을 목록에서 지우고 나갈까요?";
+  if (!window.confirm(question)) return;
+  button.disabled = true;
+  try {
+    if (owned) await deleteOwnedRoom(room.id);
+    else await leaveRoom(room.id);
+  } catch (error) {
+    button.disabled = false;
+    roomEmpty.hidden = false;
+    roomEmpty.textContent = errorMessage(error);
+  }
+}
 
 window.addEventListener("pagehide", () => stop());
