@@ -1,0 +1,54 @@
+.cal-nav, .cal-week, .cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal-nav {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.cal-nav button { width: auto; padding: 0 12px; background: #e8f1ff; color: #1d4ed8; }
+
+.cal-nav strong, .cal-week { text-align: center; }
+
+.cal-week { margin-bottom: 6px; color: #526277; font-size: 13px; font-weight: 700; }
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px 0;
+  border-radius: 12px;
+  color: #142033;
+  background: #eceff3;
+}
+
+.day.blank { background: transparent; }
+
+.day-num { font-weight: 800; }
+
+.day-count { font-size: 12px; }
+
+.mark {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 12px;
+}
+
+.heat-some { background: #d9f5e3; }
+.heat-most { background: #178a4a; color: #fff; }
+.heat-all { background: #2563eb; color: #fff; }
+.heat-confirmed { background: #7c3aed; color: #fff; }
+
+.day.mine { box-shadow: inset 0 0 0 2px #142033; }
+.day.detail { outline: 2px solid #111827; }
+.day.today .day-num { text-decoration: underline; }
+
+.day:disabled { opacity: 0.38; }

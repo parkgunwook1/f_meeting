@@ -1,0 +1,25 @@
+.confirmed {
+  margin: 0;
+  color: #6d28d9;
+  font-weight: 800;
+}
+
+.people, .top {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.people li, .top li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.people button, .top button { width: auto; padding: 0 14px; }
+
+#detail h3 { margin-bottom: 12px; }
+
+#detail p { margin: 4px 0 12px; }

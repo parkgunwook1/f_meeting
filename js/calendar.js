@@ -1,0 +1,83 @@
+import { heatLevel, monthMatrix } from "./utils.js";
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+export function renderCalendar(container, state, handlers) {
+  container.replaceChildren();
+  const header = document.createElement("div");
+  header.className = "cal-nav";
+  header.append(
+    navButton("이전 달", handlers.onPrev, !handlers.canPrev),
+    label(state.label),
+    navButton("다음 달", handlers.onNext, !handlers.canNext),
+  );
+  const week = document.createElement("div");
+  week.className = "cal-week";
+  WEEKDAYS.forEach((day) => {
+    const cell = document.createElement("span");
+    cell.textContent = day;
+    week.append(cell);
+  });
+  const grid = document.createElement("div");
+  grid.className = "cal-grid";
+  monthMatrix(state.year, state.month).forEach((date) => {
+    grid.append(date ? dayButton(date, state, handlers) : blank());
+  });
+  container.append(header, week, grid);
+}
+
+function navButton(text, onClick, disabled) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.disabled = disabled;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function label(text) {
+  const node = document.createElement("strong");
+  node.textContent = text;
+  return node;
+}
+
+function blank() {
+  const node = document.createElement("span");
+  node.className = "day blank";
+  return node;
+}
+
+function dayButton(date, state, handlers) {
+  const summary = state.summaries.get(date);
+  const confirmed = state.confirmedDate === date;
+  const level = heatLevel({
+    count: summary?.count || 0,
+    total: state.total,
+    confirmed,
+  });
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `day heat-${level}`;
+  if (state.selected.has(date)) button.classList.add("mine");
+  if (date === state.detailDate) button.classList.add("detail");
+  if (date === state.today) button.classList.add("today");
+  const selectable = state.selectable(date);
+  button.disabled = !selectable && !state.inRange(date);
+  button.setAttribute("aria-pressed", state.selected.has(date) ? "true" : "false");
+
+  const number = document.createElement("span");
+  number.className = "day-num";
+  number.textContent = String(Number(date.slice(8)));
+  const count = document.createElement("span");
+  count.className = "day-count";
+  count.textContent = summary && state.inRange(date) ? String(summary.count) : "";
+  button.append(number, count);
+  if (state.selected.has(date)) {
+    const mark = document.createElement("span");
+    mark.className = "mark";
+    mark.textContent = "✓";
+    button.append(mark);
+  }
+  button.addEventListener("click", () => handlers.onDay(date, selectable));
+  return button;
+}

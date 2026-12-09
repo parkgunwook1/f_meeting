@@ -1,0 +1,202 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roomPath(roomId) {
+      return /databases/$(database)/documents/rooms/$(roomId);
+    }
+
+    function memberPath(roomId, uid) {
+      return /databases/$(database)/documents/rooms/$(roomId)/members/$(uid);
+    }
+
+    function lockPath(roomId, nickname) {
+      return /databases/$(database)/documents/rooms/$(roomId)/nicknameLocks/$(nickname);
+    }
+
+    function banPath(roomId, uid) {
+      return /databases/$(database)/documents/rooms/$(roomId)/banned/$(uid);
+    }
+
+    function isDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isNickname(value) {
+      return value is string
+        && value.matches('^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]([0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ -]{0,10}[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ])?$');
+    }
+
+    function isRoomName(value) {
+      return value is string
+        && value.matches('^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]([0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ -]{0,28}[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ])?$');
+    }
+
+    function validRoom(data) {
+      return data.keys().hasOnly(['name', 'ownerUid', 'startDate', 'endDate', 'memberCount', 'createdAt', 'confirmedDate', 'status'])
+        && isRoomName(data.name)
+        && data.ownerUid is string
+        && data.ownerUid.size() > 0
+        && data.ownerUid.size() < 200
+        && isDate(data.startDate)
+        && isDate(data.endDate)
+        && data.startDate <= data.endDate
+        && data.memberCount is int
+        && data.memberCount >= 1
+        && data.memberCount <= 30
+        && (data.status == 'open' || data.status == 'closed')
+        && (data.confirmedDate == null
+          || (isDate(data.confirmedDate) && data.confirmedDate >= data.startDate && data.confirmedDate <= data.endDate));
+    }
+
+    match /rooms/{roomId} {
+      function ownerEdit() {
+        return resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.memberCount == resource.data.memberCount
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'startDate', 'endDate', 'confirmedDate', 'status'])
+          && validRoom(request.resource.data);
+      }
+
+      function joinBump(roomId) {
+        return resource.data.status == 'open'
+          && !exists(banPath(roomId, request.auth.uid))
+          && !exists(memberPath(roomId, request.auth.uid))
+          && existsAfter(memberPath(roomId, request.auth.uid))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount'])
+          && request.resource.data.memberCount == resource.data.memberCount + 1
+          && request.resource.data.memberCount <= 30;
+      }
+
+      function kickBump() {
+        return resource.data.ownerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount'])
+          && request.resource.data.memberCount == resource.data.memberCount - 1
+          && request.resource.data.memberCount >= 1;
+      }
+
+      allow list: if false;
+
+      allow get: if signedIn()
+        && !exists(banPath(roomId, request.auth.uid))
+        && (exists(memberPath(roomId, request.auth.uid)) || resource.data.status == 'open');
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberCount == 1
+        && request.resource.data.status == 'open'
+        && request.resource.data.confirmedDate == null
+        && request.resource.data.createdAt == request.time
+        && validRoom(request.resource.data)
+        && existsAfter(memberPath(roomId, request.auth.uid))
+        && existsAfter(lockPath(roomId, getAfter(memberPath(roomId, request.auth.uid)).data.nickname))
+        && getAfter(lockPath(roomId, getAfter(memberPath(roomId, request.auth.uid)).data.nickname)).data.uid == request.auth.uid;
+
+      allow update: if signedIn() && (ownerEdit() || joinBump(roomId) || kickBump());
+
+      match /members/{memberId} {
+        allow get: if signedIn()
+          && (request.auth.uid == memberId || exists(memberPath(roomId, request.auth.uid)));
+        allow list: if signedIn() && exists(memberPath(roomId, request.auth.uid));
+
+        allow create: if signedIn()
+          && request.auth.uid == memberId
+          && !exists(banPath(roomId, request.auth.uid))
+          && request.resource.data.keys().hasOnly(['nickname', 'joinedAt', 'submittedAt', 'updatedAt', 'availableDates'])
+          && isNickname(request.resource.data.nickname)
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.submittedAt == null
+          && request.resource.data.updatedAt == null
+          && request.resource.data.availableDates is list
+          && request.resource.data.availableDates.size() == 0
+          && existsAfter(lockPath(roomId, request.resource.data.nickname))
+          && getAfter(lockPath(roomId, request.resource.data.nickname)).data.uid == request.auth.uid
+          && (
+            (!exists(roomPath(roomId))
+              && getAfter(roomPath(roomId)).data.ownerUid == request.auth.uid
+              && getAfter(roomPath(roomId)).data.memberCount == 1)
+            || (exists(roomPath(roomId))
+              && get(roomPath(roomId)).data.status == 'open'
+              && get(roomPath(roomId)).data.memberCount < 30
+              && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount + 1)
+          );
+
+        allow update: if signedIn()
+          && request.auth.uid == memberId
+          && get(roomPath(roomId)).data.status == 'open'
+          && request.resource.data.keys().hasOnly(['nickname', 'joinedAt', 'submittedAt', 'updatedAt', 'availableDates'])
+          && request.resource.data.nickname == resource.data.nickname
+          && request.resource.data.joinedAt == resource.data.joinedAt
+          && request.resource.data.availableDates is list
+          && request.resource.data.availableDates.size() <= 62
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['availableDates', 'submittedAt', 'updatedAt'])
+          && (
+            (resource.data.submittedAt == null && request.resource.data.submittedAt == request.time)
+            || (resource.data.submittedAt != null && request.resource.data.submittedAt == resource.data.submittedAt)
+          );
+
+        allow delete: if signedIn()
+          && get(roomPath(roomId)).data.ownerUid == request.auth.uid
+          && memberId != request.auth.uid
+          && existsAfter(banPath(roomId, memberId))
+          && !existsAfter(lockPath(roomId, resource.data.nickname))
+          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
+      }
+
+      match /nicknameLocks/{nickname} {
+        allow get: if signedIn()
+          && !exists(banPath(roomId, request.auth.uid))
+          && (exists(memberPath(roomId, request.auth.uid))
+            || get(roomPath(roomId)).data.status == 'open');
+        allow list: if false;
+        allow create: if signedIn()
+          && isNickname(nickname)
+          && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && existsAfter(memberPath(roomId, request.auth.uid))
+          && getAfter(memberPath(roomId, request.auth.uid)).data.nickname == nickname;
+        allow delete: if signedIn()
+          && get(roomPath(roomId)).data.ownerUid == request.auth.uid
+          && resource.data.uid != request.auth.uid
+          && !existsAfter(memberPath(roomId, resource.data.uid))
+          && existsAfter(banPath(roomId, resource.data.uid));
+      }
+
+      match /banned/{bannedId} {
+        allow read: if false;
+        allow create: if signedIn()
+          && get(roomPath(roomId)).data.ownerUid == request.auth.uid
+          && bannedId != request.auth.uid
+          && exists(memberPath(roomId, bannedId))
+          && !existsAfter(memberPath(roomId, bannedId))
+          && request.resource.data.keys().hasOnly(['nickname', 'bannedAt'])
+          && request.resource.data.bannedAt == request.time
+          && request.resource.data.nickname == get(memberPath(roomId, bannedId)).data.nickname
+          && getAfter(roomPath(roomId)).data.memberCount == get(roomPath(roomId)).data.memberCount - 1;
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{uid}/rooms/{roomId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'joinedAt', 'status', 'confirmedDate', 'startDate', 'endDate'])
+        && isRoomName(request.resource.data.name)
+        && request.resource.data.owner is bool
+        && request.resource.data.joinedAt is timestamp
+        && (request.resource.data.status == 'open' || request.resource.data.status == 'closed')
+        && (request.resource.data.confirmedDate == null || isDate(request.resource.data.confirmedDate))
+        && isDate(request.resource.data.startDate)
+        && isDate(request.resource.data.endDate)
+        && request.resource.data.startDate <= request.resource.data.endDate;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>모임</title>
+  <link rel="stylesheet" href="./css/common.css">
+  <link rel="stylesheet" href="./css/room.css">
+  <link rel="stylesheet" href="./css/calendar.css">
+</head>
+<body>
+  <main class="wrap">
+    <p id="mode-banner" class="banner" hidden></p>
+    <a class="back" href="./index.html">메인으로</a>
+    <p id="status" class="status" role="status"></p>
+
+    <section id="join-gate" class="card" hidden>
+      <h1 id="gate-title"></h1>
+      <p id="gate-meta"></p>
+      <p class="hint">회원가입은 없습니다. 이 브라우저에 참여 정보가 남고, 다른 브라우저나 카카오톡 인앱에서는 새 참여자가 될 수 있습니다.</p>
+      <form id="join-form">
+        <label>닉네임
+          <input id="join-nickname" maxlength="12" required placeholder="민수">
+        </label>
+        <button type="submit">참여하기</button>
+      </form>
+      <p id="join-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="room" hidden>
+      <header class="hero">
+        <h1 id="room-name"></h1>
+        <p id="room-meta"></p>
+        <p id="confirmed" class="confirmed"></p>
+      </header>
+
+      <section class="card">
+        <button id="copy" type="button">초대 링크 복사</button>
+        <p id="copy-msg" class="hint"></p>
+        <div id="link-box" hidden>
+          <label>초대 링크
+            <input id="invite-link" readonly>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>참여자</h2>
+        <ul id="members" class="people"></ul>
+      </section>
+
+      <section class="card">
+        <h2>일정</h2>
+        <div id="calendar"></div>
+        <p id="dirty" class="hint" hidden>저장되지 않은 변경이 있습니다.</p>
+        <button id="save" type="button">내 일정 저장</button>
+        <p id="save-msg" class="hint" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>추천 날짜</h2>
+        <ol id="top" class="top"></ol>
+        <p id="top-empty" class="muted" hidden></p>
+      </section>
+
+      <section class="card">
+        <h2>날짜 상세</h2>
+        <p id="detail-empty" class="muted">날짜를 누르면 누가 되는지 볼 수 있습니다.</p>
+        <div id="detail" hidden></div>
+      </section>
+
+      <section id="owner" class="card" hidden>
+        <h2>방장 메뉴</h2>
+        <label>모임 이름
+          <input id="owner-name" maxlength="30">
+        </label>
+        <div class="split">
+          <label>시작일
+            <input id="owner-start" type="date">
+          </label>
+          <label>종료일
+            <input id="owner-end" type="date">
+          </label>
+        </div>
+        <button id="owner-save" type="button">이름과 기간 저장</button>
+        <label>확정 날짜
+          <select id="confirm-date"></select>
+        </label>
+        <button id="confirm-save" type="button">확정 날짜 저장</button>
+        <div class="row">
+          <button id="close-room" type="button" class="ghost">모임 종료</button>
+          <button id="open-room" type="button" hidden>모임 다시 열기</button>
+        </div>
+        <p id="owner-msg" class="hint" role="status"></p>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="./js/room.js"></script>
+</body>
+</html>
